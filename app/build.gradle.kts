@@ -12,6 +12,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // 宿主 6.10.0 在目标机上只带 arm64-v8a 的 native 库（config.arm64_v8a split，primaryCpuAbi=arm64-v8a），其余 ABI 的 DexKit 库用不上
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     buildTypes {
@@ -32,4 +34,6 @@ android {
 
 dependencies {
     compileOnly("io.github.libxposed:api:102.0.0")
+    implementation("org.luckypray:dexkit:2.3.1")
+    testImplementation("junit:junit:4.13.2")
 }
