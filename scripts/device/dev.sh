@@ -33,7 +33,7 @@ case "${1:-}" in
   pull-apk)
     mkdir -p "$2"
     for p in $(sh_ pm path $HOST | sed 's/^package://'); do a pull "$p" "$(winpath "$2")/" >/dev/null; done
-    sh_ dumpsys package $HOST | grep -m2 -E 'versionName|versionCode' ;;
+    sh_ "dumpsys package $HOST | grep -m2 -E 'versionName|versionCode'" ;;
   *) cat <<'EOF'
 用法: dev.sh <命令>
   shot <名字>       截图到 $OUT/<名字>.png
