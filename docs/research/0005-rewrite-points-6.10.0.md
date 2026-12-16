@@ -208,3 +208,10 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 - #6（决策模块）：`mobi_app` 字段号 Device=4、Metadata=2；按 varint 解析所有字段，不要假设单字节长度；样本见 `app/src/test/resources/headers/`。
 - #7（gRPC 接线）：只挂 `ou30.f`，用真名 `MossInterceptor$e/$d` 反射推出，找不到就记错误日志并跳过；`ou30.f` 执行在协程线程，hook 里不要阻塞、不要抛异常；key 不是两个 bin 头时直接 `proceed()`。不为旧链路挂点。
 - #8（REST 接线和验收）：用 DexKit 以 `"DefaultRequestIntercept"` 找 `i4s`，同时挂 `intercept(okhttp3.o)`（用 ThreadLocal 存 URL）和 `signQuery(Map)`；不挂 `xm4`/`nn11`/`hc3.provideMobiApp`/ktor。验收看日志里请求确实发出且被改写，不只看界面。
+
+## 7. 宿主更新后如何复现本调研
+
+1. `scripts/device/dev.sh pull-apk <目录>`：拉取全部 split 并打印版本。
+2. 从 `base.apk` 解出 `classes*.dex`，逐个用 jadx（1.5.7）反编译：`JAVA_OPTS=-Xmx3g jadx -j 4 --no-res -d out<N> classes<N>.dex`。
+3. 在反编译结果里 grep 锚点：`"moss-common-headers"`、`MossInterceptor`、`"DefaultRequestIntercept"`、`"x-bili-device-bin"`，对照 §4 确认唯一性。
+4. 真机取值用一次性 libxposed 探针。探针要用独立包名（如 `me.forever17.biliunseal.probe`），否则它的日志会混进正式模块的 LSPosed 日志里。查看日志：`dev.sh log-mark`，操作宿主，然后 `dev.sh log <正则>`。

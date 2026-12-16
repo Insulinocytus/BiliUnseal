@@ -1,0 +1,4 @@
+#!/bin/bash
+# 只在改动涉及代码或构建配置时跑单测
+git diff --cached --name-only | grep -qE '^(app/|gradle/|[^/]*\.gradle\.kts$)' || exit 0
+exec ./gradlew -q :app:testDebugUnitTest

@@ -4,6 +4,14 @@
 
 Comment sparingly: only non-trivial logic, functions whose arguments aren't self-explanatory, and classes and their members.
 
+## Setup
+
+Run `git config core.hooksPath .githooks` once per clone; the pre-commit hook runs the unit tests.
+
+## Device
+
+On-device debugging and acceptance: `scripts/device/dev.sh` (no args prints usage). Host rewrite points, and how to re-decompile the host after an update: `docs/research/`.
+
 ## Agent skills
 
 ### Issue tracker
