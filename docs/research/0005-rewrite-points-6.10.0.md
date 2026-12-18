@@ -215,3 +215,14 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 2. 从 `base.apk` 解出 `classes*.dex`，逐个用 jadx（1.5.7）反编译：`JAVA_OPTS=-Xmx3g jadx -j 4 --no-res -d out<N> classes<N>.dex`。
 3. 在反编译结果里 grep 锚点：`"moss-common-headers"`、`MossInterceptor`、`"DefaultRequestIntercept"`、`"x-bili-device-bin"`，对照 §4 确认唯一性。
 4. 真机取值用一次性 libxposed 探针。探针要用独立包名（如 `me.forever17.biliunseal.probe`），否则它的日志会混进正式模块的 LSPosed 日志里。查看日志：`dev.sh log-mark`，操作宿主，然后 `dev.sh log <正则>`。
+
+## 8. 6.11.0 复核（2026-12-18）
+
+对象：6.11.0（versionCode 9240200），同一台真机。模块代码未改。
+
+- 锚点：`"moss-common-headers"`、`"DefaultRequestIntercept"`、`"KMethodDescriptor(packageName="`、`kntr/base/moss/MossInterceptor$d` 仍只出现在 `classes13.dex`，与 6.10.0 相同。
+- 混淆名变化：gRPC 改写点 `ou30.f` 改为 `o240.f`；REST 改写点 `i4s.signQuery` 改为 `m9s.signQuery`。模块按形状和字符串定位，hook 照常安装。
+- 真机：用 687 期（`BV1SimZzSEVs`）验证。日志确认下列请求都被改写：`Player/PlayViewUnite`、`reply.v2.Reply/SubjectDescription`、REST `/x/v2/space`、`History/HistoryTabV2`。稿件页、评论区和 UP 主投稿列表都正常显示。
+- 未复核：`kntr.moss.metadata.use_kntr_device_metadata` 的语义（§1.4）。一元调用在 6.11.0 上仍被 `o240.f` 改写，所以这项不影响现有功能。
+
+验收用的隐藏稿件会因过审而失效。686 期（`BV16eCRzSEyL`，§1.3.1 用过）在 6.11.0 发布时，关闭模块也能打开了。验收前先关闭模块，确认该稿件确实打不开，再开启模块测试。

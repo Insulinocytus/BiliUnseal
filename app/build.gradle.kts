@@ -10,8 +10,8 @@ android {
         applicationId = "me.forever17.biliunseal"
         minSdk = 32
         targetSdk = 36
-        versionCode = 1
-        versionName = "6.10.0"
+        versionCode = 2
+        versionName = "6.11.0"
         // 宿主 6.10.0 在目标机上只带 arm64-v8a 的 native 库（config.arm64_v8a split，primaryCpuAbi=arm64-v8a），其余 ABI 的 DexKit 库用不上
         ndk { abiFilters += "arm64-v8a" }
     }
