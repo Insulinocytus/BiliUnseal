@@ -166,7 +166,7 @@ return flag ? channel /*kntr*/ : channel2 /*meta*/;   // qc6.a
 - 此处公共参数已写入（`addCommonParam` 之后），签名尚未计算（`signQuery` 内部才调 `LibBili.h`），**正好是「注入之后、签名之前」**。Map 是 `HashMap`，可直接 `put`。
 - `i4s.signQuery` 被未覆写它的子类继承：探针实测 `app.bilibili.com/x/v2/space` 的实现是 `pie0`，`/x/v2/space/archive/cursor` 是 `re41`，直播是 `rnf0`，都是 `extends i4s`，挂 `i4s.signQuery` 即覆盖。`xm4`（passport，`appkey=ae57252b…`）和 `nn11` 覆写了 `signQuery`，**不在白名单，不要挂**（BiliTamer §60 同理：`xm4.addCommonParam` 才是账号相关的注入）。`nn11` 把 Map 复制成 `TreeMap` 再签名，即使以后要用也要在它自己的覆写里改。
 - **URL**：`signQuery` 的参数只有 Map，没有 URL。同一线程内先经 `i4s.intercept(okhttp3.o)`（真名不可用，混淆类 `o` 的字段 `a` 是 `okhttp3.i`/`HttpUrl`），所以要同时挂 `intercept`，用 `ThreadLocal<String>` 存 URL，并在 `finally` 清除。探针这样做过，`REST-SIGN` 日志里 `url=` 都对。`i4s.intercept` 里 `addCommonParam…` 与 `signQuery` 同一线程同步执行。
-- 观察到的值（真机，签名前）：`mobi_app=android_i`、`build=9220200`、`channel=pink_overseas`、`appkey=bb3101000e232e27`、`platform=android`；`access_key` 已在 Map 里（登录态）。规格要改的是 `mobi_app=android`、`build=2001100`、`channel=master`，**这次没有真正改写 REST 并验证服务端**，只验证了位置和取值读写点。
+- 观察到的值（真机，签名前）：`mobi_app=android_i`、`build=9220200`、`channel=pink_overseas`、`appkey=bb3101000e232e27`、`platform=android`；`access_key` 已在 Map 里（登录态）。规格要改的是 `mobi_app=android`、`build=2001100`、`channel=master`（`build` 已放弃，见 §9），**这次没有真正改写 REST 并验证服务端**，只验证了位置和取值读写点。
 - 签名时 `appkey` 参与：`i4s.getAppKey()` 返回 `e5a1.e()`，改 `mobi_app` 不会改 `appkey`；**不要**为了「一致」去改 `appkey`/`access_key`。
 
 定位 `i4s`：DexKit 字符串 `"DefaultRequestIntercept"`（`i4s` 的 `TAG`，整个 APK 只命中 `defpackage.i4s`）；它的 `signQuery(Map)→com.bilibili.nativelibrary.SignedQuery` 用返回类型 `SignedQuery`（真名）和参数 `Map` 定位。`SignedQuery signQuery(Map)` 的声明在 6.10.0 共 3 个类：`i4s`、`xm4`、`nn11`，所以必须先锁定 `i4s`，再取它的方法。
@@ -234,3 +234,4 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 - 现象：部分 UP 主的空间（如 `3493114834585984`）头部正常，内容区显示「APP版本过低，请升级更新后查看」。
 - 原因：`2001100` 照搬自 BiliTamer，对应 2.0.1，是 HD 版的旧版本号；配上粉版的 `mobi_app=android` 就成了极旧的粉版。国际版的 `build` 和粉版是同一套编号（6.11.0 为 9240200，粉版 9.24.0 为 9240300），不需要伪装。
 - 真机（6.11.0）：改后该空间正常显示。空间 `1556651916` 的投稿列表，关闭模块时最新只到 686 期，开启模块时有 687–690 期，隐藏稿件仍然可见。
+- 未验证：评论 REST（`/x/v2/reply`）。评论点赞和取消在界面上正常，但日志里没有出现评论 REST 的改写记录。
