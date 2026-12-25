@@ -22,8 +22,11 @@ object TargetedSpoof {
 
     private const val MOBI_APP = "mobi_app"
 
-    /** REST 公共参数里被改写的项和伪装值；和 gRPC 的取值刻意不对称，见 spec #4 和 docs/research/0005-rewrite-points-6.10.0.md §2.2 */
-    val REST_OVERRIDES = mapOf(MOBI_APP to "android", "build" to "2001100", "channel" to "master")
+    /**
+     * REST 公共参数里被改写的项和伪装值；和 gRPC 的取值刻意不对称，见 spec #4 和 docs/research/0005-rewrite-points-6.10.0.md §2.2。
+     * 不改 `build`：国际版和粉版的 build 同一套编号，报过旧的值会让部分 UP 主的空间返回「APP版本过低」
+     */
+    val REST_OVERRIDES = mapOf(MOBI_APP to "android", "channel" to "master")
 
     /** 在 view 族的所有服务里都要排除的方法：放行会让服务端裁掉弹幕池 */
     private val DANMAKU_TRIMMING_METHODS = setOf("ViewProgress", "AIRelateAsync")
@@ -69,7 +72,7 @@ object TargetedSpoof {
     }
 
     /**
-     * 白名单请求的公共参数 [params] 里，`mobi_app`、`build`、`channel` 换成 [REST_OVERRIDES]，其余参数不变。
+     * 白名单请求的公共参数 [params] 里，`mobi_app`、`channel` 换成 [REST_OVERRIDES]，其余参数（含 `build`）不变。
      * 不在白名单内、或 `mobi_app` 不是 [FROM_MOBI_APP]（已被改过或缺失）时返回 null
      */
     fun rewriteRestParams(url: String, params: Map<String, String>): Rewrite<Map<String, String>>? {

@@ -25,7 +25,7 @@ class TargetedSpoofTest {
         props.stringPropertyNames().associateWith { props.getProperty(it) }
     } + mapOf("access_key" to "k", "oid" to "123")
 
-    private val spoofedParams = commonParams + mapOf("mobi_app" to "android", "build" to "2001100", "channel" to "master")
+    private val spoofedParams = commonParams + mapOf("mobi_app" to "android", "channel" to "master")
 
     // 无需改写时返回原值，测试里统一按"原样返回"断言
     private fun rewrite(service: String, method: String, key: String, value: ByteArray) =
@@ -263,7 +263,7 @@ class TargetedSpoofTest {
     }
 
     @Test
-    fun REST空间请求只改三个参数() {
+    fun REST空间请求只改mobi_app和channel() {
         for (url in listOf(
             "https://app.bilibili.com/x/v2/space",
             "https://app.bilibili.com/x/v2/space/archive/cursor?vmid=546195",
@@ -285,7 +285,7 @@ class TargetedSpoofTest {
     }
 
     @Test
-    fun REST评论请求只改三个参数() {
+    fun REST评论请求只改mobi_app和channel() {
         for (url in listOf(
             "https://api.bilibili.com/x/v2/reply/add",
             "https://app.bilibili.com/x/v2/reply?oid=1&type=1",
