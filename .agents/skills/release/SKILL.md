@@ -11,10 +11,10 @@ Forgejo 的推送镜像每 8 小时才同步一次 GitHub，而且只同步 ref�
 
 ## 1. 升版本并提交
 
-- `app/build.gradle.kts`：`versionName` 设为宿主版本（如 `6.11.0`，`dev.sh pull-apk` 会打印宿主版本），`versionCode` 加 1。
+- `app/build.gradle.kts`：`versionName` 设为宿主版本（如 `6.11.0`，`dev.sh pull-apk` 会打印宿主版本），`versionCode` 加 1。宿主版本没变、只改模块时，加第四位修订号，从 1 递增（如 `6.11.0.1`）；不要原地替换已发布的版本。
 - 跑 `fnox exec -- ./gradlew :app:testDebugUnitTest :app:assembleRelease`，看到成功再继续。APK 在 `app/build/outputs/apk/release/app-release.apk`。
 - 签名用 `~/.config/android/release.p12`，密码来自 fnox 的 `ANDROID_KEYSTORE_PASSWORD`。本机没有 keystore 时恢复：`fnox get ANDROID_KEYSTORE_B64 | base64 -d > ~/.config/android/release.p12`。
-- 用 eval `commit` 提交，subject 形如 `build: 适配国际版 <版本>，versionName 改为 <版本>`。
+- 用 eval `commit` 提交，subject 形如 `build: 适配国际版 <版本>，versionName 改为 <版本>`；只改模块时用 `build: versionName 改为 <版本>`。
 
 完成标准：工作区干净，HEAD 是版本提交，APK 由 HEAD 构建。
 
