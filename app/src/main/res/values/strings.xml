@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="description">将国际版的客户端身份伪装为 HD 版，使隐藏稿件能正常打开</string>
+    <string name="description">对相关请求伪装国际版的客户端身份，使隐藏稿件和隐藏动态能正常打开</string>
 </resources>

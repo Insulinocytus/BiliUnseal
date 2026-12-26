@@ -1,6 +1,6 @@
 # BiliUnseal
 
-让 Bilibili 国际版（`com.bilibili.app.in`）能打开隐藏稿件的 LSPosed 模块。
+让 Bilibili 国际版（`com.bilibili.app.in`）能打开隐藏稿件、显示隐藏动态的 LSPosed 模块。
 
 ## 前提条件
 
@@ -12,4 +12,4 @@
 
 1. 从 Release 下载 `BiliUnseal-v<版本>.apk` 并安装。
 2. 在 LSPosed 管理器中启用 BiliUnseal，作用域会自动设为国际版。
-3. 强制停止国际版后重新打开，隐藏稿件即可正常观看。
+3. 强制停止国际版后重新打开，隐藏稿件和隐藏动态即可正常查看。

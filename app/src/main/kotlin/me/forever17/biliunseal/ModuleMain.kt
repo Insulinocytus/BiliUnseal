@@ -119,7 +119,7 @@ class ModuleMain : XposedModule() {
         val method = match.groupValues[3]
         val rewrite = TargetedSpoof.rewriteGrpcHeader(service, method, key, value) ?: return null
         logOnce("rewrite:${rewrite.category}", Log.INFO) {
-            "首次改写 ${rewrite.category.label}：$service/$method $key mobi_app ${TargetedSpoof.FROM_MOBI_APP} -> ${TargetedSpoof.GRPC_MOBI_APP}"
+            "首次改写 ${rewrite.category.label}：$service/$method $key mobi_app ${TargetedSpoof.FROM_MOBI_APP} -> ${rewrite.category.grpcMobiApp}"
         }
         return arrayOf(key, rewrite.value)
     }

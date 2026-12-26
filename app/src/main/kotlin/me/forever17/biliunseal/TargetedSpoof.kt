@@ -1,11 +1,13 @@
 package me.forever17.biliunseal
 
-/** 定向伪装的请求类别，每类在每个进程首次被改写时记一行日志 */
-enum class SpoofCategory(val label: String) {
+/** 定向伪装的请求类别，每类在每个进程首次被改写时记一行日志；[grpcMobiApp] 是该类 gRPC 请求换用的客户端身份 */
+enum class SpoofCategory(val label: String, val grpcMobiApp: String = "android_hd") {
     VIEW_PLAY("稿件页/取流"),
     COMMENT("评论"),
     SPACE("空间"),
     HISTORY("历史记录"),
+    // 不用 android_hd：它会让动态列表丢掉「投稿了文章」类动态，见 docs/research/0005-rewrite-points-6.10.0.md §10
+    DYNAMIC("动态", "android"),
 }
 
 /** 一次改写：请求所属的 [category] 和改写后的 [value] */
@@ -18,7 +20,6 @@ class Rewrite<T>(val category: SpoofCategory, val value: T)
  */
 object TargetedSpoof {
     const val FROM_MOBI_APP = "android_i"
-    const val GRPC_MOBI_APP = "android_hd"
 
     private const val MOBI_APP = "mobi_app"
 
@@ -30,6 +31,12 @@ object TargetedSpoof {
 
     /** 在 view 族的所有服务里都要排除的方法：放行会让服务端裁掉弹幕池 */
     private val DANMAKU_TRIMMING_METHODS = setOf("ViewProgress", "AIRelateAsync")
+
+    /** Dynamic 服务里国际版身份下会漏掉隐藏动态的方法：详情、空间动态、转发列表，以及关注页的全部、视频和单个 UP 主动态 */
+    private val DYNAMIC_METHODS = setOf(
+        "DynDetail", "DynSpace", "RepostList",
+        "DynAll", "DynVideo", "DynAllPersonal", "DynVideoPersonal",
+    )
 
     private const val DEVICE_KEY = "x-bili-device-bin"
     private const val METADATA_KEY = "x-bili-metadata-bin"
@@ -58,6 +65,9 @@ object TargetedSpoof {
         service.startsWith("bilibili.app.space.") -> SpoofCategory.SPACE
         // 历史精确匹配：同包还有 Teenagers 等不该改的服务
         service == "bilibili.app.interface.v1.History" -> SpoofCategory.HISTORY
+        service == "bilibili.app.dynamic.v2.Dynamic" -> SpoofCategory.DYNAMIC.takeIf { method in DYNAMIC_METHODS }
+        // 6.11.0 的动态详情页实际走 Opus 服务
+        service == "bilibili.app.dynamic.v2.Opus" -> SpoofCategory.DYNAMIC.takeIf { method == "OpusDetail" }
         else -> null
     }
 
@@ -67,6 +77,8 @@ object TargetedSpoof {
         return when {
             path.contains("/x/v2/reply") -> SpoofCategory.COMMENT
             path.contains("/x/v2/space") -> SpoofCategory.SPACE
+            // 6.11.0 的空间动态页走 REST，不走 gRPC 的 DynSpace
+            path.contains("/x/v2/dynamic/dyn/space") -> SpoofCategory.DYNAMIC
             else -> null
         }
     }
@@ -81,7 +93,7 @@ object TargetedSpoof {
         return Rewrite(category, params + REST_OVERRIDES)
     }
 
-    /** 把白名单请求的 [key] 头里的 `mobi_app` 从 [FROM_MOBI_APP] 改成 [GRPC_MOBI_APP]；无需改写（含字节无法识别）时返回 null */
+    /** 把白名单请求的 [key] 头里的 `mobi_app` 从 [FROM_MOBI_APP] 改成所属类别的 [SpoofCategory.grpcMobiApp]；无需改写（含字节无法识别）时返回 null */
     fun rewriteGrpcHeader(service: String, method: String, key: String, value: ByteArray): Rewrite<ByteArray>? {
         val field = when (key) {
             DEVICE_KEY -> DEVICE_MOBI_APP_FIELD
@@ -89,7 +101,7 @@ object TargetedSpoof {
             else -> return null
         }
         val category = grpcCategory(service, method) ?: return null
-        val replaced = replaceString(value, field, FROM_MOBI_APP, GRPC_MOBI_APP)
+        val replaced = replaceString(value, field, FROM_MOBI_APP, category.grpcMobiApp)
         return if (replaced === value) null else Rewrite(category, replaced)
     }
 

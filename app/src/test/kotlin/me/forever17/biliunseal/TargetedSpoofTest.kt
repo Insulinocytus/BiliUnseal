@@ -100,6 +100,7 @@ class TargetedSpoofTest {
             Triple("bilibili.main.community.reply.v1.Reply", "MainList", SpoofCategory.COMMENT),
             Triple("bilibili.app.space.v1.Space", "SearchArchive", SpoofCategory.SPACE),
             Triple("bilibili.app.interface.v1.History", "CursorV2", SpoofCategory.HISTORY),
+            Triple("bilibili.app.dynamic.v2.Dynamic", "DynDetail", SpoofCategory.DYNAMIC),
         )) {
             assertEquals("$service/$method", category, TargetedSpoof.rewriteGrpcHeader(service, method, device, src)?.category)
         }
@@ -110,7 +111,7 @@ class TargetedSpoofTest {
     @Test
     fun 无需改写时没有结果() {
         val src = sample("x-bili-device-bin.android_i")
-        assertNull(TargetedSpoof.rewriteGrpcHeader("bilibili.app.dynamic.v2.Dynamic", "DynAll", device, src))
+        assertNull(TargetedSpoof.rewriteGrpcHeader("bilibili.app.card.v1.Card", "Index", device, src))
         assertNull(TargetedSpoof.rewriteGrpcHeader(viewUnite, "View", "x-bili-network-bin", src))
         assertNull(TargetedSpoof.rewriteGrpcHeader(viewUnite, "View", device, sample("x-bili-device-bin.android_hd")))
         assertNull(TargetedSpoof.rewriteRestParams("https://app.bilibili.com/x/v2/feed/index", commonParams))
@@ -121,7 +122,6 @@ class TargetedSpoofTest {
         val src = sample("x-bili-metadata-bin.android_i")
         for ((service, method) in listOf(
             "bilibili.app.interface.v1.Teenagers" to "ModeStatus",
-            "bilibili.app.dynamic.v2.Dynamic" to "DynAll",
             "bilibili.community.service.dm.v1.DM" to "DmSegMobile",
             // 前缀相近但不是取流族
             "bilibili.app.playeronline.v1.PlayerOnline" to "PlayerOnline",
@@ -243,13 +243,42 @@ class TargetedSpoofTest {
     }
 
     @Test
-    fun 首页推荐和动态等gRPC原样返回() {
+    fun 动态只放行会漏掉隐藏动态的方法且伪装成粉版() {
+        val dynamic = "bilibili.app.dynamic.v2.Dynamic"
+        val src = str(1, "a") + str(4, "android_i") + num(6, 1)
+        val want = str(1, "a") + str(4, "android") + num(6, 1)
+        for (method in listOf(
+            "DynDetail", "DynSpace", "RepostList",
+            "DynAll", "DynVideo", "DynAllPersonal", "DynVideoPersonal",
+        )) {
+            assertArrayEquals(method, want, rewrite(dynamic, method, device, src))
+        }
+        for (method in listOf("LikeList", "DynSearch", "DynTab")) {
+            assertSame(method, src, rewrite(dynamic, method, device, src))
+        }
+        assertArrayEquals(str(2, "android") + num(4, 1), rewrite(dynamic, "DynAll", metadata, str(2, "android_i") + num(4, 1)))
+        // 动态详情页走同包的 Opus 服务，只放行详情
+        val opus = "bilibili.app.dynamic.v2.Opus"
+        assertArrayEquals(want, rewrite(opus, "OpusDetail", device, src))
+        assertSame(src, rewrite(opus, "OpusSpaceFlow", device, src))
+        assertSame(src, rewrite(dynamic, "OpusDetail", device, src))
+    }
+
+    @Test
+    fun REST空间动态请求只改mobi_app和channel() {
+        val url = "https://api.bilibili.com/x/v2/dynamic/dyn/space"
+        assertEquals(spoofedParams, rewriteRest(url, commonParams))
+        assertEquals(SpoofCategory.DYNAMIC, TargetedSpoof.rewriteRestParams(url, commonParams)?.category)
+        val other = "https://api.bilibili.com/x/v2/dynamic/like"
+        assertSame(commonParams, rewriteRest(other, commonParams))
+    }
+
+    @Test
+    fun 首页推荐等gRPC原样返回() {
         val src = sample("x-bili-device-bin.android_i")
         for ((service, method) in listOf(
             "bilibili.app.card.v1.Card" to "Index",
             "bilibili.app.show.v1.Popular" to "Index",
-            "bilibili.app.dynamic.v2.Dynamic" to "DynAll",
-            "bilibili.app.dynamic.v2.Dynamic" to "DynDetail",
             // 同包的无关服务和名字相近的服务，历史只认 History 本身
             "bilibili.app.interface.v1.Teenagers" to "ModeStatus",
             "bilibili.app.interface.v1.Search" to "SearchAll",

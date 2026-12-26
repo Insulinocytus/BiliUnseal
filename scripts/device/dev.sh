@@ -38,7 +38,7 @@ case "${1:-}" in
 用法: dev.sh <命令>
   shot <名字>       截图到 $OUT/<名字>.png
   stop | launch      强制停止 / 启动国际版
-  open <uri>         打开深链接，如 bilibili://video/BV1SimZzSEVs
+  open <uri>         打开深链接，如 bilibili://video/<BV号>、bilibili://following/detail/<动态id>
   dump | texts [n]   uiautomator 界面树 / 其中的文字
   tap <x> <y> | key <keycode>
   log-mark           记下 LSPosed 模块日志当前行数

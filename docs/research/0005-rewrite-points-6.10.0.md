@@ -235,3 +235,34 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 - 原因：`2001100` 照搬自 BiliTamer，对应 2.0.1，是 HD 版的旧版本号；配上粉版的 `mobi_app=android` 就成了极旧的粉版。国际版的 `build` 和粉版是同一套编号（6.11.0 为 9240200，粉版 9.24.0 为 9240300），不需要伪装。
 - 真机（6.11.0）：改后该空间正常显示。空间 `1556651916` 的投稿列表，关闭模块时最新只到 686 期，开启模块时有 687–690 期，隐藏稿件仍然可见。
 - 未验证：评论 REST（`/x/v2/reply`）。评论点赞和取消在界面上正常，但日志里没有出现评论 REST 的改写记录。
+
+## 10. 隐藏动态（2026-12-26，6.11.0）
+
+现象：转发动态在国际版里显示「由于存在违规信息,源动态已被驳回」，网页和其他客户端身份下源动态正常。
+
+### 各页面实际调用的接口
+
+真机探针记录：
+
+| 页面 | 请求 |
+|---|---|
+| 动态详情 | gRPC `bilibili.app.dynamic.v2.Opus/OpusDetail` |
+| 空间「动态」 | REST `https://api.bilibili.com/x/v2/dynamic/dyn/space` |
+| 关注页「全部」/「视频」 | gRPC `bilibili.app.dynamic.v2.Dynamic/DynAll`、`DynVideo` |
+| 关注页「最常访问」的单个 UP 主 | `DynAllPersonal`、`DynVideoPersonal` |
+
+`DynTab`、`DynAllUpdOffset`、`DynVideoUpdOffset` 也会被调用，不返回动态内容，不改写。`DynDetail`、`DynSpace`、`RepostList` 没有观察到宿主调用（详情页的「赞和转发」没有打开探测）；它们在 `android_i` 下同样漏隐藏动态（匿名请求对照），一并放行。
+
+### 动态用 `android`，不用 `android_hd`
+
+`android_hd` 能取回隐藏动态，但会让列表丢掉「投稿了文章」类动态（`DynamicItem.card_type=8`）：真机关注页和匿名 `DynSpace` 都复现。`android` 两者都保留。
+
+匿名调用 `DynSpace` 时，任何身份都会随机返回空列表（`bili-status-code` 仍为 0），空结果不能当证据，要重试到有内容再比较。
+
+### 找当天的样本
+
+稿件和动态会解封，本文里的所有 ID 都只是当时的记录。每次验收现找：
+
+1. 对同一个 UP 主，分别以 `android_i` 和 `android` 匿名调用 `Dynamic/DynSpace`，取只出现在 `android` 一侧的动态 ID。
+2. 用该 ID 以两种身份调用 `Dynamic/DynDetail`：`android_i` 返回错误（当时是 `4101152`）、`android` 返回 0，才是当天有效的样本。
+3. 真机上按「旧版 → 新版 → 旧版」或「关 → 开 → 关」各看一次；关注页会持续更新，只有新版里有、前后两次都没有的动态才算数。
