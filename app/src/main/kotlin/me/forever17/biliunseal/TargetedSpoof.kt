@@ -24,7 +24,7 @@ object TargetedSpoof {
     private const val MOBI_APP = "mobi_app"
 
     /**
-     * REST 公共参数里被改写的项和伪装值；和 gRPC 的取值刻意不对称，见 docs/research/0005-rewrite-points-6.10.0.md §2.2、§9。
+     * REST 公共参数里被改写的项和伪装值；和 gRPC 的取值（[SpoofCategory.grpcMobiApp]）分开定，见 docs/research/0005-rewrite-points-6.10.0.md §2.2、§9。
      * 不改 `build`：国际版和粉版的 build 同一套编号，报过旧的值会让部分 UP 主的空间返回「APP版本过低」
      */
     val REST_OVERRIDES = mapOf(MOBI_APP to "android", "channel" to "master")

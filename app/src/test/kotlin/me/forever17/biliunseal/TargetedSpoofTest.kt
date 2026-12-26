@@ -302,7 +302,7 @@ class TargetedSpoofTest {
     }
 
     @Test
-    fun REST首页推荐和动态原样返回() {
+    fun REST首页推荐和网页动态接口等原样返回() {
         for (url in listOf(
             "https://app.bilibili.com/x/v2/feed/index",
             "https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all",

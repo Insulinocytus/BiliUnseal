@@ -251,7 +251,9 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 | 关注页「全部」/「视频」 | gRPC `bilibili.app.dynamic.v2.Dynamic/DynAll`、`DynVideo` |
 | 关注页「最常访问」的单个 UP 主 | `DynAllPersonal`、`DynVideoPersonal` |
 
-`DynTab`、`DynAllUpdOffset`、`DynVideoUpdOffset` 也会被调用，不返回动态内容，不改写。`DynDetail`、`DynSpace`、`RepostList` 没有观察到宿主调用（详情页的「赞和转发」没有打开探测）；它们在 `android_i` 下同样漏隐藏动态（匿名请求对照），一并放行。
+`DynTab`、`DynAllUpdOffset`、`DynVideoUpdOffset` 也会被调用，不返回动态内容，不改写。`DynDetail`、`DynSpace`、`RepostList` 没有观察到宿主调用；它们在 `android_i` 下同样漏隐藏动态（匿名请求对照），一并放行。
+
+详情页的「赞和转发」调用 `Dynamic/ReactionList`，只列出用户，不含源动态，不改写。
 
 ### 动态用 `android`，不用 `android_hd`
 
@@ -265,4 +267,5 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 
 1. 对同一个 UP 主，分别以 `android_i` 和 `android` 匿名调用 `Dynamic/DynSpace`，取只出现在 `android` 一侧的动态 ID。
 2. 用该 ID 以两种身份调用 `Dynamic/DynDetail`：`android_i` 返回错误（当时是 `4101152`）、`android` 返回 0，才是当天有效的样本。
-3. 真机上按「旧版 → 新版 → 旧版」或「关 → 开 → 关」各看一次；关注页会持续更新，只有新版里有、前后两次都没有的动态才算数。
+3. 要隐藏稿件的样本时，从第 1 步的差异里取视频动态的 BV 号，在真机上关闭模块打开 `bilibili://video/<BV号>`，确认打不开，再开启模块测试。
+4. 真机上按「旧版 → 新版 → 旧版」或「关 → 开 → 关」各看一次；关注页会持续更新，只有新版里有、前后两次都没有的动态才算数。
