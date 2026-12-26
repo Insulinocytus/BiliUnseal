@@ -117,7 +117,9 @@ class ModuleMain : XposedModule() {
         }
         val service = "${match.groupValues[1]}.${match.groupValues[2]}"
         val method = match.groupValues[3]
-        val rewrite = TargetedSpoof.rewriteGrpcHeader(service, method, key, value) ?: return null
+        val rewrite = TargetedSpoof.rewriteGrpcHeader(service, method, key, value)
+        if (BuildConfig.PROBE) logProbe("gRPC $service/$method", rewrite?.category)
+        if (rewrite == null) return null
         logOnce("rewrite:${rewrite.category}", Log.INFO) {
             "首次改写 ${rewrite.category.label}：$service/$method $key mobi_app ${TargetedSpoof.FROM_MOBI_APP} -> ${rewrite.category.grpcMobiApp}"
         }
@@ -165,7 +167,9 @@ class ModuleMain : XposedModule() {
             logOnce("rest-url-shape", Log.ERROR) { "找不到请求 URL，跳过 REST 定向伪装，宿主 $hostVersion" }
             return null
         }
-        val rewrite = TargetedSpoof.rewriteRestParams(url, params) ?: return null
+        val rewrite = TargetedSpoof.rewriteRestParams(url, params)
+        if (BuildConfig.PROBE) logProbe("REST ${url.substringBefore('?')}", rewrite?.category)
+        if (rewrite == null) return null
         logOnce("rest-rewrite:${rewrite.category}", Log.INFO) {
             "首次改写 ${rewrite.category.label} REST：${url.substringBefore('?')} " +
                 TargetedSpoof.REST_OVERRIDES.keys.joinToString(" ") { "$it ${params[it]} -> ${rewrite.value[it]}" }
@@ -212,6 +216,10 @@ class ModuleMain : XposedModule() {
         }
         return null
     }
+
+    /** 探测版专用：每个请求记一行，供 `dev.sh probe` 查看页面实际调用的接口；[category] 为 null 表示没有改写 */
+    private fun logProbe(request: String, category: SpoofCategory?) =
+        log(Log.INFO, TAG, "[$processName] PROBE $request -> ${category?.label ?: "未改写"}")
 
     /**
      * 每个进程每个 [event] 只记一次。实测宿主启动期里首条日志约一半会丢（2026-12-17 CPH2653，8 次首次改写里 4 次 LSPosed 模块日志只剩延迟那条）。

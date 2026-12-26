@@ -214,7 +214,7 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 1. `scripts/device/dev.sh pull-apk <目录>`：拉取全部 split 并打印版本。
 2. 从 `base.apk` 解出 `classes*.dex`，逐个用 jadx（1.5.7）反编译：`JAVA_OPTS=-Xmx3g jadx -j 4 --no-res -d out<N> classes<N>.dex`。
 3. 在反编译结果里 grep 锚点：`"moss-common-headers"`、`MossInterceptor`、`"DefaultRequestIntercept"`、`"x-bili-device-bin"`，对照 §4 确认唯一性。
-4. 真机取值用一次性 libxposed 探针。探针要用独立包名（如 `me.forever17.biliunseal.probe`），否则它的日志会混进正式模块的 LSPosed 日志里。查看日志：`dev.sh log-mark`，操作宿主，然后 `dev.sh log <正则>`。
+4. 只想知道页面调用了哪些接口，用 `-Pprobe` 构建和 `dev.sh probe`。要取其他值时，用一次性 libxposed 探针。探针要用独立包名（如 `me.forever17.biliunseal.probe`），否则它的日志会混进正式模块的 LSPosed 日志里。查看日志：`dev.sh log-mark`，操作宿主，然后 `dev.sh log <正则>`。
 
 ## 8. 6.11.0 复核（2026-12-18）
 
@@ -265,7 +265,6 @@ spec #4 的白名单表里历史记录只写 gRPC，REST 一栏是 `-`，与这�
 
 稿件和动态会解封，本文里的所有 ID 都只是当时的记录。每次验收现找：
 
-1. 对同一个 UP 主，分别以 `android_i` 和 `android` 匿名调用 `Dynamic/DynSpace`，取只出现在 `android` 一侧的动态 ID。
-2. 用该 ID 以两种身份调用 `Dynamic/DynDetail`：`android_i` 返回错误（当时是 `4101152`）、`android` 返回 0，才是当天有效的样本。
-3. 要隐藏稿件的样本时，从第 1 步的差异里取视频动态的 BV 号，在真机上关闭模块打开 `bilibili://video/<BV号>`，确认打不开，再开启模块测试。
-4. 真机上按「旧版 → 新版 → 旧版」或「关 → 开 → 关」各看一次；关注页会持续更新，只有新版里有、前后两次都没有的动态才算数。
+1. 运行 `scripts/hidden-dynamics.py <UP主 mid>`。它以 `android_i` 和 `android` 两种身份匿名请求，列出当天只在国际版身份下看不到的动态。
+2. 要隐藏稿件的样本时，取上一步输出的 BV 号，在真机上关闭模块打开 `bilibili://video/<BV号>`，确认打不开，再开启模块测试。
+3. 真机上按「旧版 → 新版 → 旧版」或「关 → 开 → 关」各看一次；关注页会持续更新，只有新版里有、前后两次都没有的动态才算数。
